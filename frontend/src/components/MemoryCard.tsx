@@ -1,6 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRef } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  type GestureResponderEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -52,7 +58,7 @@ export function MemoryCard({
             onRestore?.(memory);
           }}
           style={[styles.swipeAction, styles.restoreAction]}
-          testID={`memory-card-restore-${memory.id}`}
+          testID={`memory-card-restore-swipe-${memory.id}`}
         >
           <Ionicons name="arrow-undo" size={22} color="#fff" />
           <Text style={styles.swipeActionLabel}>Restore</Text>
@@ -67,7 +73,7 @@ export function MemoryCard({
           onFoundIt?.(memory);
         }}
         style={[styles.swipeAction, styles.foundAction]}
-        testID={`memory-card-found-${memory.id}`}
+        testID={`memory-card-found-swipe-${memory.id}`}
       >
         <Ionicons name="checkmark-circle" size={22} color="#fff" />
         <Text style={styles.swipeActionLabel}>Found it</Text>
@@ -97,14 +103,49 @@ export function MemoryCard({
             {cat?.label ?? "Other"} · {formatSavedDate(memory.savedAt)}
           </Text>
         </View>
-        <Pressable
-          onPress={() => onDelete(memory)}
-          hitSlop={12}
-          style={styles.deleteBtn}
-          testID={`memory-card-delete-${memory.id}`}
-        >
-          <Ionicons name="trash-outline" size={18} color={colors.error} />
-        </Pressable>
+        <View style={styles.headerActions}>
+          {showFoundAction && onFoundIt ? (
+            <Pressable
+              onPress={(e: GestureResponderEvent) => {
+                e.stopPropagation?.();
+                swipeRef.current?.close();
+                onFoundIt(memory);
+              }}
+              hitSlop={12}
+              style={styles.foundBtn}
+              testID={`memory-card-found-${memory.id}`}
+              accessibilityLabel="I found it"
+            >
+              <Ionicons name="checkmark-circle" size={20} color={colors.brandPrimary} />
+            </Pressable>
+          ) : null}
+          {showRestoreAction && onRestore ? (
+            <Pressable
+              onPress={(e: GestureResponderEvent) => {
+                e.stopPropagation?.();
+                swipeRef.current?.close();
+                onRestore(memory);
+              }}
+              hitSlop={12}
+              style={styles.foundBtn}
+              testID={`memory-card-restore-${memory.id}`}
+              accessibilityLabel="Restore"
+            >
+              <Ionicons name="arrow-undo" size={18} color={colors.brandPrimary} />
+            </Pressable>
+          ) : null}
+          <Pressable
+            onPress={(e: GestureResponderEvent) => {
+              e.stopPropagation?.();
+              onDelete(memory);
+            }}
+            hitSlop={12}
+            style={styles.deleteBtn}
+            testID={`memory-card-delete-${memory.id}`}
+          >
+            <Ionicons name="trash-outline" size={18} color={colors.error} />
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.locationRow}>
@@ -195,6 +236,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.surfaceTertiary,
+  },
+  foundBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.brandTertiary,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
   },
   locationRow: {
     flexDirection: "row",
