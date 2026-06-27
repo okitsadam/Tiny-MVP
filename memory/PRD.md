@@ -1,29 +1,50 @@
-# Where Did I Put That?
+# Tiny MVP — Memory Vault Pal
 
-A voice-first mobile app (Expo / React Native) for remembering where you put physical objects.
+A voice-first mobile app (Expo / React Native) for remembering where you put physical objects, with a self-cleaning archive so the inbox actually stays trustworthy.
+
+## Brand
+- **App name**: Tiny MVP
+- **Tagline**: Memory Vault Pal · know where you put it.
 
 ## Core experience
-- Tap **Start Talking** → mic opens → user speaks: "I put my passport in the top drawer under the blue folder."
-- Live transcript appears (editable). User taps **Save Memory**.
+- Tap **Start Talking** → mic opens → speak: "I put my passport in the top drawer under the blue folder."
+- Live transcript appears (editable). Tap **Save Memory**.
 - Parser extracts `object`, `location`, and guesses `category`. User can edit before saving.
-- Home shows all saved memories. Search box answers "Where's my passport?" and shows best match.
+- Home lists all active memories. Search box answers "Where's my passport?" with a best-match answer card.
+- **Found it?** When you actually retrieve an item, tap the green checkmark on the card (or swipe left on touch). The memory moves to the **Found things** archive — not deleted, so you can audit / restore.
 - Edit / delete any memory. Filter by category. Export & import as JSON.
 
 ## Tech
 - Expo SDK 54, expo-router (stack), TypeScript
 - Storage: AsyncStorage under key `wdip_records_v1`
 - Voice: `expo-speech-recognition` (gracefully falls back to typed input)
+- Swipe gestures: `react-native-gesture-handler/ReanimatedSwipeable`
 - Export/Import: `expo-file-system` + `expo-sharing` + `expo-document-picker`
 - No backend; no auth
 
 ## Features
-1. Voice + typed memory capture
+1. Voice + typed memory capture (Start Talking sheet)
 2. Natural-language parser (object / location / category guess)
-3. Editable transcript
-4. 8-category taxonomy + chip filter
+3. Editable transcript with confidence-aware "let user edit before save"
+4. 8-category taxonomy + horizontal chip filter
 5. Search across object, location, category, note (tokenized, stopword-aware)
-6. Memory cards with object / location / category / date / note / delete
-7. Edit any memory in a bottom sheet
-8. Export memories to JSON (share sheet / browser download)
-9. Import memories from JSON (id-based merge)
-10. Empty state, search "no results" state, error toasts
+6. Memory cards with object / location / category / date / note
+7. **Found it** action (checkmark + swipe) → archives instead of deleting
+8. **Found things** archive page with Restore action
+9. Edit any memory in a bottom sheet
+10. Export memories to JSON (share sheet / browser download)
+11. Import memories from JSON (id-based merge)
+12. Empty / "no results" / archive-empty states; success/warning toasts
+
+## Data model
+```ts
+type Memory = {
+  id: string;
+  object: string;
+  location: string;
+  category: CategoryId;
+  note: string;
+  savedAt: string;        // ISO
+  archivedAt?: string | null; // ISO, set when user taps "Found it"
+};
+```

@@ -208,7 +208,7 @@ export default function Home() {
               <Text style={styles.emptyBody}>
                 {query
                   ? "Try a different word, or save a new memory."
-                  : "Tap the mic to log where you put something. Swipe a card left when you find it."}
+                  : "Tap the mic to log where you put something. Tap the checkmark on a card when you find it."}
               </Text>
             </View>
           ) : null
@@ -217,8 +217,10 @@ export default function Home() {
 
       {/* Sticky bottom mic button */}
       <View
-        pointerEvents="box-none"
-        style={[styles.fabWrap, { paddingBottom: insets.bottom + spacing.lg }]}
+        style={[
+          styles.fabWrap,
+          { paddingBottom: insets.bottom + spacing.lg, pointerEvents: "box-none" },
+        ]}
       >
         <Pressable
           onPress={() => setVoiceOpen(true)}
@@ -388,10 +390,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     borderRadius: radius.pill,
     backgroundColor: colors.brandPrimary,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
+    boxShadow: "0 8px 16px rgba(0,0,0,0.18)",
     elevation: 10,
   },
   fabPressed: {

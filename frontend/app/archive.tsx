@@ -86,7 +86,7 @@ export default function Archive() {
         ListHeaderComponent={
           archived.length > 0 ? (
             <Text style={styles.hint} testID="archive-hint">
-              Swipe a card left to restore it. {archived.length}{" "}
+              Tap the undo button on a card to restore it. {archived.length}{" "}
               {archived.length === 1 ? "item" : "items"} archived.
             </Text>
           ) : null
@@ -98,7 +98,7 @@ export default function Archive() {
             </View>
             <Text style={styles.emptyTitle}>No archived memories yet.</Text>
             <Text style={styles.emptyBody}>
-              When you find an item, swipe its card left and tap “Found it” to move it here.
+              When you find an item, tap the checkmark on its card to move it here.
             </Text>
           </View>
         }
