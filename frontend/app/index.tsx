@@ -13,12 +13,18 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CategoryChips } from "@/src/components/CategoryChips";
+import { CheckInBanner } from "@/src/components/CheckInBanner";
 import { EditMemorySheet, type MemoryDraft } from "@/src/components/EditMemorySheet";
 import { MemoryCard } from "@/src/components/MemoryCard";
 import { Toast } from "@/src/components/Toast";
 import { VoiceCaptureSheet } from "@/src/components/VoiceCaptureSheet";
 import { type CategoryId } from "@/src/constants/categories";
 import { colors, radius, spacing, typography } from "@/src/constants/theme";
+import {
+  dismissForToday,
+  getStaleMemories,
+  isDismissedToday,
+} from "@/src/utils/checkin";
 import {
   addMemory,
   archiveMemory,
@@ -46,6 +52,7 @@ export default function Home() {
   const [draft, setDraft] = useState<MemoryDraft | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [toast, setToast] = useState<ToastState>(null);
+  const [checkInDismissed, setCheckInDismissed] = useState(true);
 
   const refresh = useCallback(async () => {
     const all = await loadAll();
@@ -54,6 +61,7 @@ export default function Home() {
 
   useEffect(() => {
     refresh().finally(() => setLoaded(true));
+    isDismissedToday().then((v) => setCheckInDismissed(v));
   }, [refresh]);
 
   // Reload when the user returns from settings (import may have changed data).
@@ -70,6 +78,14 @@ export default function Home() {
     if (filter === "all") return searched;
     return searched.filter((m) => m.category === filter);
   }, [memories, query, filter]);
+
+  // Only surface a check-in if there's nothing to filter against and the user
+  // hasn't dismissed it today. Hidden during search to keep the answer card
+  // the primary focus.
+  const staleItems = useMemo(() => {
+    if (checkInDismissed || query.trim().length > 0) return [];
+    return getStaleMemories(memories);
+  }, [memories, checkInDismissed, query]);
 
   const handleVoiceContinue = (transcript: string) => {
     const parsed = parseMemory(transcript);
@@ -108,6 +124,11 @@ export default function Home() {
     await archiveMemory(m.id);
     setToast({ message: `Found "${m.object}" — moved to archive`, kind: "success" });
     await refresh();
+  };
+
+  const handleDismissCheckIn = async () => {
+    await dismissForToday();
+    setCheckInDismissed(true);
   };
 
   const handleEditOpen = (m: Memory) => {
@@ -165,6 +186,12 @@ export default function Home() {
       </View>
 
       <CategoryChips selected={filter} onChange={setFilter} />
+
+      <CheckInBanner
+        items={staleItems}
+        onFound={handleFoundIt}
+        onDismiss={handleDismissCheckIn}
+      />
 
       {showSearchAnswer ? (
         <View style={styles.answerCard} testID="search-answer">

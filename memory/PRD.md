@@ -31,10 +31,11 @@ A voice-first mobile app (Expo / React Native) for remembering where you put phy
 6. Memory cards with object / location / category / date / note
 7. **Found it** action (checkmark + swipe) → archives instead of deleting
 8. **Found things** archive page with Restore action
-9. Edit any memory in a bottom sheet
-10. Export memories to JSON (share sheet / browser download)
-11. Import memories from JSON (id-based merge)
-12. Empty / "no results" / archive-empty states; success/warning toasts
+9. **Quick check-in** in-app banner: surfaces up to 3 memories older than 7 days on home so users can mark them Found in one tap. Dismissable for the day; reappears next day if items are still stale.
+10. Edit any memory in a bottom sheet
+11. Export memories to JSON (share sheet / browser download)
+12. Import memories from JSON (id-based merge)
+13. Empty / "no results" / archive-empty states; success/warning toasts
 
 ## Data model
 ```ts
