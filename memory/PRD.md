@@ -32,20 +32,24 @@ A voice-first mobile app (Expo / React Native) for remembering where you put phy
 7. **Found it** action (checkmark + swipe) → archives instead of deleting
 8. **Found things** archive page with Restore action
 9. **Quick check-in** in-app banner: surfaces up to 3 memories older than 7 days on home so users can mark them Found in one tap. Dismissable for the day; reappears next day if items are still stale.
-10. Edit any memory in a bottom sheet
-11. Export memories to JSON (share sheet / browser download)
-12. Import memories from JSON (id-based merge)
-13. Empty / "no results" / archive-empty states; success/warning toasts
+10. **Locator history**: re-saving the same object name (case-insensitive) auto-relocates the existing memory instead of duplicating it. The prior location moves to a strike-through "Previously" list on the card (capped at last 5). Edits via the edit sheet are corrections — they do NOT add to history.
+11. Edit any memory in a bottom sheet
+12. Export memories to JSON — preserves `history` + `archivedAt` (share sheet / browser download)
+13. Import memories from JSON — restores `history` + `archivedAt` (id-based merge)
+14. Empty / "no results" / archive-empty states; success/warning toasts
 
 ## Data model
 ```ts
+type HistoryEntry = { location: string; replacedAt: string /* ISO */ };
+
 type Memory = {
   id: string;
   object: string;
-  location: string;
+  location: string;          // current location
   category: CategoryId;
   note: string;
-  savedAt: string;        // ISO
+  savedAt: string;           // ISO
   archivedAt?: string | null; // ISO, set when user taps "Found it"
+  history?: HistoryEntry[];   // newest-first, capped at 5
 };
 ```

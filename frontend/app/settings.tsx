@@ -95,6 +95,18 @@ export default function Settings() {
       const incoming: Memory[] = parsed
         .map((row: any, idx: number) => {
           if (!row || typeof row !== "object") return null;
+          // Preserve history (and archive state) when present.
+          const history = Array.isArray(row.history)
+            ? row.history
+                .filter((h: any) => h && typeof h.location === "string")
+                .map((h: any) => ({
+                  location: String(h.location).slice(0, 500),
+                  replacedAt:
+                    typeof h.replacedAt === "string"
+                      ? h.replacedAt
+                      : new Date().toISOString(),
+                }))
+            : undefined;
           return {
             id: typeof row.id === "string" ? row.id : `imp-${Date.now()}-${idx}`,
             object: String(row.object ?? "").slice(0, 200),
@@ -103,6 +115,8 @@ export default function Settings() {
             note: String(row.note ?? ""),
             savedAt:
               typeof row.savedAt === "string" ? row.savedAt : new Date().toISOString(),
+            archivedAt: typeof row.archivedAt === "string" ? row.archivedAt : null,
+            history,
           } as Memory;
         })
         .filter(Boolean) as Memory[];

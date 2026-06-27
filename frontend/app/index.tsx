@@ -26,7 +26,7 @@ import {
   isDismissedToday,
 } from "@/src/utils/checkin";
 import {
-  addMemory,
+  addOrRelocateMemory,
   archiveMemory,
   deleteMemory,
   isArchived,
@@ -102,11 +102,20 @@ export default function Home() {
 
   const handleSave = async (next: MemoryDraft) => {
     if (editing) {
+      // Editing an existing memory is a "correction" — never auto-merges or
+      // pushes to history. The user's intent is to fix, not relocate.
       await updateMemory(editing.id, next);
       setToast({ message: "Memory updated", kind: "success" });
     } else {
-      await addMemory(next);
-      setToast({ message: "Memory saved", kind: "success" });
+      const result = await addOrRelocateMemory(next);
+      if (result.relocated && result.previousLocation) {
+        setToast({
+          message: `Moved "${result.memory.object}". Old spot: ${result.previousLocation}`,
+          kind: "success",
+        });
+      } else {
+        setToast({ message: "Memory saved", kind: "success" });
+      }
     }
     setEditOpen(false);
     setEditing(null);

@@ -160,6 +160,20 @@ export function MemoryCard({
           “{memory.note}”
         </Text>
       ) : null}
+
+      {memory.history && memory.history.length > 0 ? (
+        <View style={styles.history} testID={`memory-card-history-${memory.id}`}>
+          <Text style={styles.historyHeader}>Previously</Text>
+          {memory.history.map((h, i) => (
+            <View key={i} style={styles.historyRow}>
+              <Ionicons name="ellipse" size={4} color={colors.info} style={styles.historyDot} />
+              <Text style={styles.historyText} numberOfLines={1}>
+                {h.location}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </Pressable>
   );
 
@@ -266,6 +280,36 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontStyle: "italic",
     lineHeight: 18,
+  },
+  history: {
+    marginTop: 2,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.divider,
+    gap: 4,
+  },
+  historyHeader: {
+    fontSize: typography.sm,
+    fontWeight: "700",
+    color: colors.onSurfaceTertiary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: 2,
+  },
+  historyRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  historyDot: {
+    width: 8,
+    textAlign: "center",
+  },
+  historyText: {
+    flex: 1,
+    fontSize: typography.sm,
+    color: colors.muted,
+    textDecorationLine: "line-through",
   },
   swipeContainer: {
     borderRadius: radius.lg,

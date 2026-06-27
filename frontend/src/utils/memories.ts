@@ -7,6 +7,11 @@ import type { CategoryId } from "@/src/constants/categories";
 
 export const STORAGE_KEY = "wdip_records_v1";
 
+export type HistoryEntry = {
+  location: string;
+  replacedAt: string; // ISO 8601 — when this location stopped being current
+};
+
 export type Memory = {
   id: string;
   object: string;
@@ -15,7 +20,10 @@ export type Memory = {
   note: string; // original transcript
   savedAt: string; // ISO 8601
   archivedAt?: string | null; // ISO 8601 when user tapped "Found it?"
+  history?: HistoryEntry[]; // previous locations, newest-first, capped at MAX_HISTORY
 };
+
+const MAX_HISTORY = 5;
 
 function makeId(): string {
   // Crypto-free UUID-ish — fine for a single-device local store.
@@ -45,6 +53,55 @@ export async function addMemory(
   const m: Memory = { ...input, id: makeId(), savedAt: new Date().toISOString() };
   await saveAll([m, ...all]);
   return m;
+}
+
+// "I put my keys on the dresser" → later "I put my keys on the kitchen counter"
+// should not create two memories — it should relocate the existing one and
+// archive the prior location into history. We match by object name only
+// (case-insensitive, trimmed) and only consider non-archived entries.
+export async function addOrRelocateMemory(
+  input: Omit<Memory, "id" | "savedAt">,
+): Promise<{ memory: Memory; relocated: boolean; previousLocation: string | null }> {
+  const all = await loadAll();
+  const key = input.object.trim().toLowerCase();
+  const existingIdx = key
+    ? all.findIndex((m) => !isArchived(m) && m.object.trim().toLowerCase() === key)
+    : -1;
+
+  if (existingIdx === -1) {
+    const m = await addMemory(input);
+    return { memory: m, relocated: false, previousLocation: null };
+  }
+
+  const prior = all[existingIdx];
+  // If the location is unchanged this is a no-op relocation — refresh the
+  // note/category/savedAt but don't pollute history with a duplicate entry.
+  const sameLocation = prior.location.trim() === input.location.trim();
+  const newHistory: HistoryEntry[] = sameLocation
+    ? (prior.history ?? [])
+    : [
+        { location: prior.location, replacedAt: new Date().toISOString() },
+        ...(prior.history ?? []),
+      ].slice(0, MAX_HISTORY);
+
+  const updated: Memory = {
+    ...prior,
+    object: input.object,
+    location: input.location,
+    category: input.category,
+    note: input.note,
+    savedAt: new Date().toISOString(),
+    history: newHistory,
+  };
+  all[existingIdx] = updated;
+  // Move to top of list so the just-touched memory is the freshest.
+  const reordered = [updated, ...all.filter((_, i) => i !== existingIdx)];
+  await saveAll(reordered);
+  return {
+    memory: updated,
+    relocated: !sameLocation,
+    previousLocation: sameLocation ? null : prior.location,
+  };
 }
 
 export async function updateMemory(
@@ -103,12 +160,17 @@ const STOPWORDS = new Set([
 function isMemory(x: unknown): x is Memory {
   if (!x || typeof x !== "object") return false;
   const o = x as Record<string, unknown>;
-  return (
-    typeof o.id === "string" &&
-    typeof o.object === "string" &&
-    typeof o.location === "string" &&
-    typeof o.category === "string" &&
-    typeof o.note === "string" &&
-    typeof o.savedAt === "string"
-  );
+  if (
+    typeof o.id !== "string" ||
+    typeof o.object !== "string" ||
+    typeof o.location !== "string" ||
+    typeof o.category !== "string" ||
+    typeof o.note !== "string" ||
+    typeof o.savedAt !== "string"
+  ) {
+    return false;
+  }
+  // history is optional; tolerate older imports without it
+  if (o.history !== undefined && !Array.isArray(o.history)) return false;
+  return true;
 }
