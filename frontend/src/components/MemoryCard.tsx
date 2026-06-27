@@ -31,6 +31,17 @@ export function MemoryCard({
 }: Props) {
   const cat = CATEGORIES.find((c) => c.id === memory.category);
   const swipeRef = useRef<SwipeableMethods>(null);
+  // Tracks whether the swipe row is open / mid-gesture. Used to swallow taps
+  // on the underlying card so a drag doesn't accidentally open the edit sheet.
+  const swipeOpenRef = useRef(false);
+
+  const handleCardPress = () => {
+    if (swipeOpenRef.current) {
+      swipeRef.current?.close();
+      return;
+    }
+    onPress(memory);
+  };
 
   const renderRightActions = () => {
     if (showRestoreAction) {
@@ -66,7 +77,7 @@ export function MemoryCard({
 
   const card = (
     <Pressable
-      onPress={() => onPress(memory)}
+      onPress={handleCardPress}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       testID={`memory-card-${memory.id}`}
     >
@@ -122,6 +133,16 @@ export function MemoryCard({
       renderRightActions={renderRightActions}
       overshootRight={false}
       containerStyle={styles.swipeContainer}
+      onSwipeableWillOpen={() => {
+        swipeOpenRef.current = true;
+      }}
+      onSwipeableWillClose={() => {
+        // Keep flag set briefly so the closing tap (RN-Web fires onPress on
+        // the underlying Pressable after a drag) is still swallowed.
+        setTimeout(() => {
+          swipeOpenRef.current = false;
+        }, 250);
+      }}
     >
       {card}
     </ReanimatedSwipeable>

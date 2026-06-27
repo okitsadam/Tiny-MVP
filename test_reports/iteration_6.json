@@ -1,0 +1,72 @@
+{
+  "summary": "Iteration 6 retest of swipe-to-archive on web preview. Empty-state copy fixes verified ('left' wording on home/archive/hint). However the CRITICAL swipe-vs-press conflict fix DOES NOT work on the Expo web preview using mouse drag: after dragging the card left to reveal 'Found it', clicking the Found-it action triggers the underlying card Pressable and OPENS the Edit Memory sheet instead of archiving the memory. LocalStorage shows archivedAt remains null and the card stays on home. The same fails for archive→restore by extension. RCA: react-native-gesture-handler's ReanimatedSwipeable on RN-Web does not fully recognize mouse-driven pan gestures as 'open' (onSwipeableWillOpen is never fired even though renderRightActions becomes visually exposed). Therefore swipeOpenRef.current stays false, and the underlying card Pressable's handleCardPress proceeds to onPress(memory) -> opens Edit sheet, while the Found-it Pressable's onPress never fires because the click target resolves to the card layer underneath. Deprecated styles (shadow*, props.pointerEvents) are emitted as warnings on web.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "MemoryCard.tsx (Swipe-to-archive on web)",
+        "issue": "After a left-drag on the web preview, the 'Found it' action becomes visually visible but tapping memory-card-found-<id> does NOT archive. Instead the Edit Memory sheet opens. Verified via direct localStorage seed + Playwright mouse drag + click(force=True) and via mouse.click at action coordinates — archivedAt remained null in wdip_records_v1, card count stayed at 1, and 'Edit memory' sheet was visible in screenshot. Same root cause affects archive→restore flow.",
+        "testID": "memory-card-found-<id>",
+        "priority": "CRITICAL"
+      },
+      {
+        "component": "MemoryCard.tsx (gesture handler on web)",
+        "issue": "onSwipeableWillOpen never fires when the swipe is driven by mouse on RN-Web, so swipeOpenRef stays false and handleCardPress falls through to onPress(memory). The iteration-6 fix is therefore a no-op on the web preview.",
+        "testID": "memory-card-<id>",
+        "priority": "CRITICAL"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Swipe → Found it → archive",
+        "issue": "End-to-end flow not reachable on web — Found it tap opens Edit sheet, archive count never increments, /archive stays empty.",
+        "affected_testIDs": ["memory-card-found-<id>", "archive-count", "open-archive"]
+      },
+      {
+        "flow": "Swipe → Restore (archive page)",
+        "issue": "Same gesture-handler-on-web issue applies. Could not be exercised end-to-end because the archive never receives a record via the UI.",
+        "affected_testIDs": ["memory-card-restore-<id>"]
+      }
+    ],
+    "design_issues": [
+      {
+        "screen": "home + archive",
+        "issues": [
+          "Empty-state copy update verified: home empty body now says 'Swipe a card left when you find it.'",
+          "archive-hint reads 'Swipe a card left to restore it. <N> item(s) archived.'",
+          "archive-empty body reads 'When you find an item, swipe its card left and tap \u201cFound it\u201d to move it here.'"
+        ]
+      }
+    ],
+    "react_native_issues": [
+      {
+        "component": "Multiple",
+        "issue": "Console warnings: 'shadow*' style props are deprecated, use 'boxShadow' (e.g. index.tsx fab shadowColor/shadowOffset/shadowOpacity/shadowRadius)."
+      },
+      {
+        "component": "app/index.tsx",
+        "issue": "props.pointerEvents is deprecated. Use style.pointerEvents. Reference: /app/frontend/app/index.tsx:220 (fabWrap pointerEvents='box-none')."
+      }
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "FIX the swipe-vs-press conflict for RN-Web: ReanimatedSwipeable's onSwipeableWillOpen does not fire on mouse drag, so swipeOpenRef stays false. Options: (a) also listen to onSwipeableOpenStartDrag / progress callbacks, (b) track the swipeable's translateX via an Animated.event or onSwipeableOpen (which fires when the swipe is past threshold) and treat any non-zero translateX as 'open' to swallow the tap, (c) wrap the inner Pressable in a measurement of the swipeable's openness via swipeRef.current state, or (d) handle the click suppression at the Pressable level by tracking pointer-move distance during onPressIn and bailing in onPress when distance > threshold.",
+    "FIX click target on web: the Found-it Pressable's onPress is not firing — clicks on memory-card-found-<id> resolve to the underlying card Pressable. Investigate Pressable layering / pointer-events for renderRightActions and ensure the action Pressable receives the click on web (consider explicit zIndex/elevation or pointerEvents='box-only' on card vs actions, or stopPropagation in action's onPress via a synthetic-event wrapper).",
+    "Migrate deprecated style props: replace shadow* with boxShadow style (or filter for web) and move pointerEvents='box-none' to style.pointerEvents in index.tsx.",
+    "Optionally add a fallback Found-it / Restore button visible on the card (icon button next to the trash icon) so the archive flow is reachable without a swipe on web/desktop."
+  ],
+  "critical_code_review_comments": [
+    "/app/frontend/src/components/MemoryCard.tsx lines 136-145: onSwipeableWillOpen/Close are not invoked on RN-Web with mouse pan; the ref guard is a no-op there. Treat swipe openness via the swipeable's translateX or onBegin/onTouchesDown of the gesture instead.",
+    "/app/frontend/src/components/MemoryCard.tsx renderRightActions Pressable (lines 49-75): on web the click is being intercepted by the underlying card. Needs explicit hit testing fix.",
+    "/app/frontend/app/index.tsx line 220: pointerEvents=\"box-none\" deprecated.",
+    "/app/frontend/app/index.tsx lines 391-395: shadow* props deprecated for web."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "~40%"},
+  "seed_data_creation": "Seeded a single Memory directly into localStorage under key wdip_records_v1 to isolate the swipe/click behavior from the save flow.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The Save Memory flow is two-step: tap 'Start Talking' → fill input → tap 'Save Memory' (voice sheet) → opens Edit sheet → tap 'Save' (exact text) to persist. The card root testID is `memory-card-<id>` where <id> contains hyphens; exclude object/location/delete/found/restore prefixes when searching for the root. On the web preview, simulating swipe via Playwright mouse.down/move/up DOES visually expose the right actions but does NOT fire onSwipeableWillOpen — so any logic relying on that callback (including the iteration-6 fix) is bypassed on web. Use direct localStorage seeding + click on memory-card-found-<id> to reproduce: archivedAt stays null and Edit sheet opens instead.",
+  "rca_of_issue": "Root cause: ReanimatedSwipeable's open/close callbacks rely on RN gesture-handler state transitions that don't reliably trigger via mouse events on RN-Web. swipeOpenRef therefore stays false during the post-drag click, and the click bubbles to the underlying card Pressable, whose handleCardPress reads swipeOpenRef.current === false and proceeds to onPress(memory) → opens Edit. Meanwhile the renderRightActions Pressable's onPress on memory-card-found-<id> never gets the click event because the card Pressable sits above it in the layer order on web. Reproduction: seed { id:'test-passport', ... } into localStorage[wdip_records_v1], reload, mouse-drag the card left ~220px, then click the Found-it button — assert archivedAt becomes a string. Currently it stays null and the Edit Memory sheet opens. Mitigation: use the swipeable's translateX or a manual pan-distance tracker on the Pressable itself to swallow taps after drag, AND ensure the action Pressable is the topmost interactive layer (pointerEvents/zIndex) when the row is open."
+}

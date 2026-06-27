@@ -208,7 +208,7 @@ export default function Home() {
               <Text style={styles.emptyBody}>
                 {query
                   ? "Try a different word, or save a new memory."
-                  : "Tap the mic to log where you put something. Swipe a card right when you find it."}
+                  : "Tap the mic to log where you put something. Swipe a card left when you find it."}
               </Text>
             </View>
           ) : null
