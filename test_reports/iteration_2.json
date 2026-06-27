@@ -1,0 +1,36 @@
+{
+  "summary": "Iteration 2 RETEST on 375x667. The fix (ScrollView wrap + transcript minHeight 96 + sheet maxHeight 90%) did NOT resolve the blocker. voice-sheet-continue still renders at y=1236 (viewport bottom 667). I additionally tried adding maxHeight:'90%' to the KeyboardAvoidingView wrapper, restarted Expo, and re-tested — button is still at y=1236, completely below the visible viewport. Entire create-memory flow is therefore still blocked: parser cases, save, search, category filter, edit, delete, settings count, and reload-persistence could NOT be verified in this iteration.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "VoiceCaptureSheet", "issue": "voice-sheet-continue is rendered at y≈1236 on 375x667 viewport (button bottom ≈1288, viewport bottom 667). Modal scrim flex:1 + justify-content:flex-end appears to size to document height (FlatList + fab area), not to the viewport, so the sheet renders far below the fold. ScrollView body and maxHeight:90% on sheet/KAV do not constrain it on RN-Web.", "testID": "voice-sheet-continue", "priority": "CRITICAL"}
+    ],
+    "integration_issues": [
+      {"flow": "Voice → Edit → Save", "issue": "Cannot tap voice-sheet-continue, so full flow remains unverifiable.", "affected_testIDs": ["voice-sheet-continue","edit-sheet-save","memory-card-*","search-answer","category-chip-documents","settings-count","export-button","import-button"]}
+    ],
+    "design_issues": [
+      {"screen": "VoiceCaptureSheet/Modal", "issues": ["On RN-Web, Modal content positions relative to document height; needs an explicit viewport-height container OR set scrim style to position:'absolute', top:0,left:0,right:0,bottom:0 (or height:'100%' on scrim) so flex-end aligns to viewport, not document."]}
+    ],
+    "react_native_issues": [
+      {"component": "VoiceCaptureSheet Modal", "issue": "scrim uses flex:1 which on RN-Web web doesn't equate to viewport height when Modal renders inline. Either add height:'100vh'/'100%' to scrim OR keep modal as fixed overlay via position absolute inset:0."}
+    ]
+  },
+  "test_report_links": ["/app/test_reports/iteration_2.json"],
+  "action_items": [
+    "FIX BLOCKER: In VoiceCaptureSheet.tsx, change scrim style to constrain to viewport: add `height: '100%'` (or for web `height: '100vh'`) to scrim, OR set position:'absolute', top:0,left:0,right:0,bottom:0. Same fix likely needed for EditMemorySheet scrim. Verify on 375x667 that voice-sheet-continue.y+height ≤ 667.",
+    "Alternative simpler fix: render Modal with `presentationStyle` not relying on flex:1 — wrap scrim children in a View styled `position:'absolute', bottom:0, left:0, right:0` so it docks to viewport bottom regardless of scrim height.",
+    "Once tap works, re-run the full suite: parser 5 cases, save→card, search 'passport' + stopword 'where is my passport', category-chip-documents filter, edit existing card, delete card, settings count/export/import/back, AsyncStorage persistence on reload."
+  ],
+  "critical_code_review_comments": [
+    "RN-Web Modal scrim `flex:1` doesn't reliably equal viewport height when the page itself is scrollable; prefer absolute positioning or explicit 100vh.",
+    "Polling refresh() every 1500ms still present in index.tsx — wasteful.",
+    "Console still shows deprecated 'shadow*' and 'props.pointerEvents' warnings (cosmetic)."
+  ],
+  "updated_files": ["/app/frontend/src/components/VoiceCaptureSheet.tsx (added maxHeight:'90%' to KAV — did NOT fix the issue; main agent may revert or keep)"],
+  "success_rate": {"backend": "N/A", "frontend": "~15% — only home render + voice sheet visibility confirmed; everything downstream still blocked"},
+  "seed_data_creation": "None — flow blocked.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "After fixing scrim height (height:'100%' on scrim or position:absolute inset 0), open VoiceCaptureSheet at 375x667 and verify voice-sheet-continue bounding_box y+height <= 667. Then run full suite from review_request. Same scrim issue may exist on EditMemorySheet — verify edit-sheet-save reachable too. Selectors all valid: start-talking-button, voice-sheet-transcript, voice-sheet-continue, edit-sheet-object-input, edit-sheet-location-input, edit-sheet-save, edit-sheet-delete, memory-card-<id>, memory-card-delete-<id>, search-input, search-answer, category-chip-<id>, open-settings, settings-count, export-button, import-button, settings-back.",
+  "rca_of_issue": "Modal scrim has style {flex:1, backgroundColor:rgba, justifyContent:'flex-end'}. On RN-Web inside ReactNative Modal, the Modal root container does NOT default to fixed-viewport; instead it inherits document flow. With the underlying home screen content (FlatList + FAB) producing a tall scroll container, the scrim's flex:1 expands to document height (~1300px), so justify-content:'flex-end' pushes the sheet to y≈1236 — visually below the viewport fold even though logically 'bottom' of the document. Reproduction: viewport 375x667 → tap start-talking-button → bounding_box of voice-sheet-continue is {x≈170, y≈1236, w≈189, h≈52}. Mitigation: force scrim to viewport size — `position:'absolute', top:0,left:0,right:0,bottom:0` OR `height:'100%'` plus a parent with explicit height. After this, maxHeight:'90%' on sheet will resolve correctly and the ScrollView body will keep actions in view."
+}

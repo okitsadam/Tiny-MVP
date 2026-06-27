@@ -24,7 +24,7 @@ export function CategoryChips({ selected, onChange, testIDPrefix = "category-chi
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.row}
       style={styles.scroll}
-      testID="category-chip-row"
+      testID="category-chips-scroll"
     >
       {items.map((c) => {
         const active = c.id === selected;

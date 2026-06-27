@@ -6,6 +6,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -66,7 +67,7 @@ export function VoiceCaptureSheet({ visible, onClose, onContinue }: Props) {
       <View style={styles.scrim}>
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
-          style={{ width: "100%" }}
+          style={{ width: "100%", maxHeight: "90%" }}
         >
           <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
             <View style={styles.handle} />
@@ -83,36 +84,43 @@ export function VoiceCaptureSheet({ visible, onClose, onContinue }: Props) {
               </Pressable>
             </View>
 
-            <View style={styles.statusRow}>
-              {speech.listening ? (
-                <>
-                  <ActivityIndicator size="small" color={colors.brandPrimary} />
-                  <Text style={styles.statusText} testID="voice-sheet-status">Listening…</Text>
-                </>
-              ) : speech.available ? (
-                <Text style={styles.statusHint} testID="voice-sheet-status">
-                  Tap the mic to talk, or type below.
-                </Text>
-              ) : (
-                <Text style={styles.statusHint} testID="voice-sheet-status">
-                  Voice is unavailable here — type below instead.
-                </Text>
-              )}
-            </View>
+            <ScrollView
+              style={styles.body}
+              contentContainerStyle={styles.bodyContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.statusRow}>
+                {speech.listening ? (
+                  <>
+                    <ActivityIndicator size="small" color={colors.brandPrimary} />
+                    <Text style={styles.statusText} testID="voice-sheet-status">Listening…</Text>
+                  </>
+                ) : speech.available ? (
+                  <Text style={styles.statusHint} testID="voice-sheet-status">
+                    Tap the mic to talk, or type below.
+                  </Text>
+                ) : (
+                  <Text style={styles.statusHint} testID="voice-sheet-status">
+                    Voice is unavailable here — type below instead.
+                  </Text>
+                )}
+              </View>
 
-            <TextInput
-              value={text}
-              onChangeText={setText}
-              placeholder='Say or type: "I put my passport in the top drawer under the blue folder."'
-              placeholderTextColor={colors.info}
-              multiline
-              style={styles.transcript}
-              testID="voice-sheet-transcript"
-            />
+              <TextInput
+                value={text}
+                onChangeText={setText}
+                placeholder='Say or type: "I put my passport in the top drawer under the blue folder."'
+                placeholderTextColor={colors.info}
+                multiline
+                style={styles.transcript}
+                testID="voice-sheet-transcript"
+              />
 
-            {speech.error ? (
-              <Text style={styles.errorText} testID="voice-sheet-error">{speech.error}</Text>
-            ) : null}
+              {speech.error ? (
+                <Text style={styles.errorText} testID="voice-sheet-error">{speech.error}</Text>
+              ) : null}
+            </ScrollView>
 
             <View style={styles.actions}>
               <Pressable
@@ -161,6 +169,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.lg,
     paddingTop: spacing.sm,
     paddingHorizontal: spacing.lg,
+    maxHeight: "90%",
   },
   handle: {
     width: 40,
@@ -196,6 +205,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     minHeight: 24,
   },
+  body: {
+    flexGrow: 0,
+  },
+  bodyContent: {
+    paddingBottom: spacing.sm,
+  },
   statusText: {
     fontSize: typography.base,
     color: colors.brandPrimary,
@@ -206,7 +221,8 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   transcript: {
-    minHeight: 140,
+    minHeight: 96,
+    maxHeight: 200,
     backgroundColor: colors.surfaceSecondary,
     borderRadius: radius.md,
     borderWidth: 1,
