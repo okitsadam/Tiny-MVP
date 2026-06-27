@@ -1,5 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useRef } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import ReanimatedSwipeable, {
+  type SwipeableMethods,
+} from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import { CATEGORIES } from "@/src/constants/categories";
 import { colors, radius, spacing, typography } from "@/src/constants/theme";
@@ -10,11 +14,57 @@ type Props = {
   memory: Memory;
   onPress: (m: Memory) => void;
   onDelete: (m: Memory) => void;
+  onFoundIt?: (m: Memory) => void;
+  showFoundAction?: boolean;
+  showRestoreAction?: boolean;
+  onRestore?: (m: Memory) => void;
 };
 
-export function MemoryCard({ memory, onPress, onDelete }: Props) {
+export function MemoryCard({
+  memory,
+  onPress,
+  onDelete,
+  onFoundIt,
+  showFoundAction = true,
+  showRestoreAction = false,
+  onRestore,
+}: Props) {
   const cat = CATEGORIES.find((c) => c.id === memory.category);
-  return (
+  const swipeRef = useRef<SwipeableMethods>(null);
+
+  const renderRightActions = () => {
+    if (showRestoreAction) {
+      return (
+        <Pressable
+          onPress={() => {
+            swipeRef.current?.close();
+            onRestore?.(memory);
+          }}
+          style={[styles.swipeAction, styles.restoreAction]}
+          testID={`memory-card-restore-${memory.id}`}
+        >
+          <Ionicons name="arrow-undo" size={22} color="#fff" />
+          <Text style={styles.swipeActionLabel}>Restore</Text>
+        </Pressable>
+      );
+    }
+    if (!showFoundAction) return null;
+    return (
+      <Pressable
+        onPress={() => {
+          swipeRef.current?.close();
+          onFoundIt?.(memory);
+        }}
+        style={[styles.swipeAction, styles.foundAction]}
+        testID={`memory-card-found-${memory.id}`}
+      >
+        <Ionicons name="checkmark-circle" size={22} color="#fff" />
+        <Text style={styles.swipeActionLabel}>Found it</Text>
+      </Pressable>
+    );
+  };
+
+  const card = (
     <Pressable
       onPress={() => onPress(memory)}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
@@ -59,6 +109,22 @@ export function MemoryCard({ memory, onPress, onDelete }: Props) {
         </Text>
       ) : null}
     </Pressable>
+  );
+
+  // Skip Swipeable entirely if no swipe actions are wired up.
+  if (!showFoundAction && !showRestoreAction) return card;
+
+  return (
+    <ReanimatedSwipeable
+      ref={swipeRef}
+      friction={2}
+      rightThreshold={48}
+      renderRightActions={renderRightActions}
+      overshootRight={false}
+      containerStyle={styles.swipeContainer}
+    >
+      {card}
+    </ReanimatedSwipeable>
   );
 }
 
@@ -125,5 +191,28 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontStyle: "italic",
     lineHeight: 18,
+  },
+  swipeContainer: {
+    borderRadius: radius.lg,
+    overflow: "hidden",
+  },
+  swipeAction: {
+    width: 96,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    marginLeft: spacing.sm,
+    borderRadius: radius.lg,
+  },
+  foundAction: {
+    backgroundColor: colors.brandPrimary,
+  },
+  restoreAction: {
+    backgroundColor: colors.info,
+  },
+  swipeActionLabel: {
+    color: "#fff",
+    fontSize: typography.sm,
+    fontWeight: "700",
   },
 });

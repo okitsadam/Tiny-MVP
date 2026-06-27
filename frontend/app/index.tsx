@@ -21,7 +21,9 @@ import { type CategoryId } from "@/src/constants/categories";
 import { colors, radius, spacing, typography } from "@/src/constants/theme";
 import {
   addMemory,
+  archiveMemory,
   deleteMemory,
+  isArchived,
   loadAll,
   searchMemories,
   updateMemory,
@@ -63,7 +65,8 @@ export default function Home() {
   }, [editOpen, voiceOpen, refresh]);
 
   const visible = useMemo(() => {
-    const searched = searchMemories(memories, query);
+    const active = memories.filter((m) => !isArchived(m));
+    const searched = searchMemories(active, query);
     if (filter === "all") return searched;
     return searched.filter((m) => m.category === filter);
   }, [memories, query, filter]);
@@ -101,6 +104,12 @@ export default function Home() {
     await refresh();
   };
 
+  const handleFoundIt = async (m: Memory) => {
+    await archiveMemory(m.id);
+    setToast({ message: `Found "${m.object}" — moved to archive`, kind: "success" });
+    await refresh();
+  };
+
   const handleEditOpen = (m: Memory) => {
     setEditing(m);
     setDraft(null);
@@ -122,8 +131,8 @@ export default function Home() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.kicker}>Where Did I Put That?</Text>
-          <Text style={styles.subhead}>Voice notes for your stuff.</Text>
+          <Text style={styles.kicker}>Tiny MVP</Text>
+          <Text style={styles.subhead}>Memory Vault Pal · know where you put it.</Text>
         </View>
         <Pressable
           onPress={() => router.push("/settings")}
@@ -174,7 +183,12 @@ export default function Home() {
         data={visible}
         keyExtractor={(m) => m.id}
         renderItem={({ item }) => (
-          <MemoryCard memory={item} onPress={handleEditOpen} onDelete={handleDelete} />
+          <MemoryCard
+            memory={item}
+            onPress={handleEditOpen}
+            onDelete={handleDelete}
+            onFoundIt={handleFoundIt}
+          />
         )}
         contentContainerStyle={{
           paddingHorizontal: spacing.lg,
@@ -194,7 +208,7 @@ export default function Home() {
               <Text style={styles.emptyBody}>
                 {query
                   ? "Try a different word, or save a new memory."
-                  : "Tap the mic to log where you put something."}
+                  : "Tap the mic to log where you put something. Swipe a card right when you find it."}
               </Text>
             </View>
           ) : null

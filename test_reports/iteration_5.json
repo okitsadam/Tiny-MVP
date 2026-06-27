@@ -1,0 +1,53 @@
+{
+  "summary": "Frontend-only test for Memory Vault Pal iteration 5. Brand rename verified ('Tiny MVP' kicker + 'Memory Vault Pal · know where you put it.' subhead both render correctly). Save flow works (voice sheet → continue → edit sheet save → memory card appears). However the new SWIPE-TO-ARCHIVE feature is BROKEN on the web preview: completing a left-drag on a memory card causes the underlying card Pressable.onPress (handleEditOpen) to fire on mouseup, popping open the Edit memory sheet. The 'Found it' / 'Restore' action button is technically rendered (and even located at the correct coordinates on the right of the card) but it is then obscured by the Edit modal overlay, so the user can never tap it. As a result none of the swipe-driven flows (archive, settings archive-count, /archive screen list, restore, persistence-after-reload) could be exercised end-to-end. This appears to be the classic react-native-gesture-handler / ReanimatedSwipeable + react-native-web interaction issue where RNGH's pan does not cancel the underlying react-native-web Pressable's click — the gesture is recognised as a swipe AND the card receives a tap.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "MemoryCard (ReanimatedSwipeable wrapper)",
+        "issue": "Swiping a memory card left to reveal the 'Found it' action also fires the card's Pressable onPress on mouseup, which opens the Edit memory sheet on top of the swipe action. The user can never reach the green 'Found it' button on web preview. Confirmed by playwright: after a 24-step left drag from (x≈349,y≈276) to (x≈36,y≈276), the card's bounding box is at x=-88 (swipe opened) AND the [data-testid=\"edit-sheet-save\"] modal is already mounted. Non-force click on memory-card-found-<id> times out because <textarea data-testid=\"edit-sheet-location-input\"> intercepts pointer events. Force click does nothing useful (card not archived).",
+        "testID": "memory-card-found-<id>",
+        "priority": "CRITICAL"
+      },
+      {
+        "component": "MemoryCard (archive screen)",
+        "issue": "Same root cause likely applies to swipe-to-restore on /archive — even though onPress is a noop there, gesture-vs-press conflict may still register; not separately verifiable until the home-page swipe is fixed.",
+        "testID": "memory-card-restore-<id>",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Swipe-to-archive end-to-end",
+        "issue": "Because the card opens its Edit sheet on swipe-end, archive / settings archive-count / /archive list / restore / persistence-after-reload could not be tested. AsyncStorage layer (utils/memories.ts: archiveMemory/unarchiveMemory/isArchived) looks correct on code review but is dead-code on web preview until the gesture conflict is fixed.",
+        "affected_testIDs": ["memory-card-found-<id>", "archive-count", "open-archive", "memory-card-restore-<id>", "archive-empty"]
+      }
+    ],
+    "design_issues": [],
+    "react_native_issues": [
+      {
+        "component": "react-native-gesture-handler/ReanimatedSwipeable + Pressable",
+        "issue": "ReanimatedSwipeable does not cancel its child Pressable's click on react-native-web — swipe-end is recognised as a tap on the card. Reference: /app/frontend/src/components/MemoryCard.tsx:67-112 (Pressable as Swipeable child)."
+      }
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix swipe-vs-press conflict in MemoryCard.tsx. Options: (a) replace the outer Pressable with a Pressable that uses onLongPress for edit and ignores quick taps, (b) gate handleEditOpen behind a ref that tracks whether a swipe was in progress (use onSwipeableWillOpen / onBegan from ReanimatedSwipeable and skip the next onPress), (c) split the card so the tap-to-edit affordance is a dedicated inner button (e.g. tap the title row) rather than the whole card surface, (d) add an explicit 'Edit' icon button and remove card-level onPress.",
+    "After fixing, re-run the full iteration-5 playbook: save → swipe-left → Found it → toast → settings archive-count='1 memory archived' → open-archive → archive list shows card → swipe-left → Restore → archive-empty → back to home shows card again → archive again → reload → persisted (hidden on home, visible in /archive).",
+    "Recommend the main agent verify that swipe gesture cancellation also works correctly on iOS / Android native builds — current behaviour may differ from web."
+  ],
+  "critical_code_review_comments": [
+    "MemoryCard.tsx wraps the card content in a Pressable AND uses that same Pressable as the child of ReanimatedSwipeable. On react-native-web this consistently fires the press at swipe-end. Consider lifting onPress out of the card wrapper.",
+    "index.tsx empty-state copy says 'Swipe a card right when you find it.' but the implementation requires a LEFT swipe (right-actions render on the right edge, swiped open by a left drag). Copy is misleading. Reference: /app/frontend/app/index.tsx:211.",
+    "archive.tsx empty-state copy says 'swipe its card right and tap Found it' — same right/left confusion. Reference: /app/frontend/app/archive.tsx:101.",
+    "index.tsx setInterval(refresh, 1500) on every render of Home is wasteful — consider useFocusEffect like archive.tsx does. Reference: /app/frontend/app/index.tsx:60-65."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "~25% (brand rename + save flow pass; swipe-to-archive and all downstream archive flows blocked)"},
+  "seed_data_creation": "Test seeded one memory ('Passport' / 'in the top drawer under the blue folder') via the UI; localStorage was cleared before each run.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Reproduce: viewport 375x667, clear localStorage, save the passport memory via Start Talking, then page.mouse.down at right edge of the memory card, mousemove leftward ~300px over ~24 steps, mouseup. Observe that the Edit memory sheet opens spontaneously on mouseup — that is the bug. After main-agent fix, the Edit sheet should NOT open on swipe-end; only a click directly inside the card body (not following a drag) should open it. The 'Found it' button (testID memory-card-found-<id>) should remain accessible and clickable.",
+  "rca_of_issue": "Root cause: ReanimatedSwipeable's child is a react-native-web Pressable. RNGH on web uses pointer events to detect pan; once the pan is recognised the Swipeable translates the child, but it does not call event.preventDefault / event.stopPropagation on the synthetic pointerup that react-native-web's Pressable listens to. So when the user releases the mouse after swiping, the Pressable's onPress fires (handleEditOpen → setEditOpen(true) → modal mounts on top). Mitigation: gate onPress using a ref toggled by ReanimatedSwipeable callbacks (onSwipeableWillOpen / onSwipeableWillClose / onBegan) or remove onPress from the card wrapper and use a dedicated edit affordance."
+}

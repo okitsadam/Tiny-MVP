@@ -14,6 +14,7 @@ export type Memory = {
   category: CategoryId;
   note: string; // original transcript
   savedAt: string; // ISO 8601
+  archivedAt?: string | null; // ISO 8601 when user tapped "Found it?"
 };
 
 function makeId(): string {
@@ -62,6 +63,19 @@ export async function updateMemory(
 export async function deleteMemory(id: string): Promise<void> {
   const all = await loadAll();
   await saveAll(all.filter((m) => m.id !== id));
+}
+
+// "Found it?" — archive instead of delete so users can audit / undo.
+export async function archiveMemory(id: string): Promise<Memory | null> {
+  return updateMemory(id, { archivedAt: new Date().toISOString() });
+}
+
+export async function unarchiveMemory(id: string): Promise<Memory | null> {
+  return updateMemory(id, { archivedAt: null });
+}
+
+export function isArchived(m: Memory): boolean {
+  return typeof m.archivedAt === "string" && m.archivedAt.length > 0;
 }
 
 export function searchMemories(memories: Memory[], query: string): Memory[] {

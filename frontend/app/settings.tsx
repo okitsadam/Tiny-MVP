@@ -1,15 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import * as Sharing from "expo-sharing";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Toast } from "@/src/components/Toast";
 import { colors, radius, spacing, typography } from "@/src/constants/theme";
-import { loadAll, saveAll, type Memory } from "@/src/utils/memories";
+import { isArchived, loadAll, saveAll, type Memory } from "@/src/utils/memories";
 
 type ToastState = { message: string; kind: "success" | "warning" | "error" } | null;
 
@@ -17,11 +17,20 @@ export default function Settings() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [count, setCount] = useState(0);
+  const [archivedCount, setArchivedCount] = useState(0);
   const [toast, setToast] = useState<ToastState>(null);
 
-  useEffect(() => {
-    loadAll().then((all) => setCount(all.length));
+  const refresh = useCallback(async () => {
+    const all = await loadAll();
+    setCount(all.filter((m) => !isArchived(m)).length);
+    setArchivedCount(all.filter(isArchived).length);
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+    }, [refresh]),
+  );
 
   const handleExport = async () => {
     try {
@@ -107,7 +116,7 @@ export default function Settings() {
         (a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime(),
       );
       await saveAll(merged);
-      setCount(merged.length);
+      await refresh();
       setToast({ message: `Imported ${incoming.length} memories`, kind: "success" });
     } catch (e: any) {
       setToast({ message: `Import failed: ${e?.message ?? "unknown"}`, kind: "error" });
@@ -136,6 +145,23 @@ export default function Settings() {
             {count === 1 ? "memory saved" : "memories saved"}
           </Text>
         </View>
+
+        <Pressable
+          style={styles.row}
+          onPress={() => router.push("/archive")}
+          testID="open-archive"
+        >
+          <View style={[styles.rowIcon, { backgroundColor: colors.brandTertiary }]}>
+            <Ionicons name="archive-outline" size={20} color={colors.brandPrimary} />
+          </View>
+          <View style={styles.rowText}>
+            <Text style={styles.rowTitle}>Found things</Text>
+            <Text style={styles.rowDesc} testID="archive-count">
+              {archivedCount} {archivedCount === 1 ? "memory" : "memories"} archived
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.info} />
+        </Pressable>
 
         <Text style={styles.sectionLabel}>Backup & restore</Text>
 
