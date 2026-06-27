@@ -1,0 +1,141 @@
+{
+  "app_name": "Where Did I Put That?",
+  "personality": "1 iOS-Native Clean",
+  "personality_one_liner": "A friendly, calm, and trustworthy utility that feels like an extension of your memory, built for effortless one-handed use.",
+  "color": {
+    "surface": "#F9F9F7",
+    "onSurface": "#1C1C1E",
+    "surfaceSecondary": "#FFFFFF",
+    "onSurfaceSecondary": "#1C1C1E",
+    "surfaceTertiary": "#F2F2F0",
+    "onSurfaceTertiary": "#3A3A3C",
+    "surfaceInverse": "#2C2C2E",
+    "onSurfaceInverse": "#FFFFFF",
+    "brand": "#4A6B53",
+    "brandPrimary": "#4A6B53",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#E8F0E9",
+    "onBrandSecondary": "#2A3D2F",
+    "brandTertiary": "#F1F6F2",
+    "onBrandTertiary": "#4A6B53",
+    "success": "#34C759",
+    "onSuccess": "#FFFFFF",
+    "warning": "#FF9500",
+    "onWarning": "#FFFFFF",
+    "error": "#FF3B30",
+    "onError": "#FFFFFF",
+    "info": "#8E8E93",
+    "onInfo": "#FFFFFF",
+    "border": "#E5E5EA",
+    "borderStrong": "#C7C7CC",
+    "divider": "#E5E5EA"
+  },
+  "typography": {
+    "displayFontFamily": "Plus Jakarta Sans",
+    "textFontFamily": "Plus Jakarta Sans",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous, breathable margins to frame the content. Use safe area padding explicitly at the root level and reserve bottom padding for the sticky primary button to avoid overlap.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": 1,
+  "navigation": "stack_only",
+  "icon_set": "Ionicons",
+  "glassmorphism": {
+    "enabled": true,
+    "do's": [
+      "Use on the floating action/sticky Mic container at the bottom.",
+      "Use on the header when scrolling."
+    ],
+    "dont's": [
+      "Do not use on list cards or chips."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Home",
+      "purpose": "Primary hub for recording a new memory via voice and viewing/searching recent memories.",
+      "states": {
+        "loading": "Centered spinner",
+        "empty": "Illustration of an organized desk + 'No memories yet. Tap the mic to log where you put something.'",
+        "error": "Error text + Retry button"
+      },
+      "layout": "Header with 'Settings/Export' gear icon. Sticky top search bar. Horizontal scrollable list for categories (Documents, Tools, Pet stuff, etc.) using pill chips. Vertical list for memory cards. At the bottom, a large sticky container (with glass blur) holding the 'Start Talking' primary action button within the thumb zone, with ample safe-area clearance so the list scrolls behind it."
+    },
+    {
+      "name": "Edit Memory (Bottom Sheet or Modal)",
+      "purpose": "Allow the user to view full details, edit the transcript, fix parsed fields (Object, Location, Category), or delete.",
+      "states": {
+        "loading": "Spinner in modal",
+        "empty": "N/A",
+        "error": "Toast or inline alert for save failure"
+      },
+      "layout": "Presented as a modal or bottom sheet. Form layout with labels above inputs. Single column. Delete button as a destructive text link or secondary button. Save button sticky at bottom."
+    },
+    {
+      "name": "Settings",
+      "purpose": "Utility controls for exporting and importing memory data (JSON).",
+      "states": {
+        "loading": "N/A",
+        "empty": "N/A",
+        "error": "N/A"
+      },
+      "layout": "Simple list of rows with standard iOS-style settings grouping."
+    }
+  ],
+  "images": {
+    "empty_state_desk": {
+      "url": "https://images.unsplash.com/photo-1533090161767-e6ffed986c88?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzOTB8MHwxfHNlYXJjaHwxfHxtaW5pbWFsaXN0JTIwb3JnYW5pemVkJTIwZGVza3xlbnwwfHx8fDE3ODI1NjE2NDN8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Clean minimalist white desk lamp with a green plant"
+    }
+  },
+  "haptics": {
+    "events": {
+      "record_start": "impactMedium",
+      "record_stop": "impactHeavy",
+      "save_memory": "notificationSuccess",
+      "delete_memory": "notificationWarning",
+      "chip_select": "selection"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Ensure 'Start Talking' mic button is exceptionally prominent, anchored at the bottom with a blur background.",
+    "Implement the category row as horizontally scrollable; never wrap the chips.",
+    "Render the memory cards to be highly readable (iOS Native Clean style): Object as large title, Location as subtitle, Date/Category as metadata.",
+    "BANNED: Do not use blue or purple anywhere in the UI. Use the provided Sage Green (brandPrimary).",
+    "BANNED: Do not use emojis in the UI or icons; stick strictly to Ionicons.",
+    "Ensure editable transcript area is easy to tap and edit if the voice parse fails.",
+    "When applying the background image for the empty state, include a gradient scrim to ensure any overlaid text remains fully readable."
+  ]
+}
