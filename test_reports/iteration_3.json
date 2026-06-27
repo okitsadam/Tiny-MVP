@@ -1,0 +1,44 @@
+{
+  "summary": "Iteration 3 retest of scrim fix on VoiceCaptureSheet/EditMemorySheet at 375x667. The scrim was changed to position:absolute top/left/right/bottom 0, but this DID NOT fix the viewport overflow on RN Web. The voice-sheet-continue button is still rendered outside the 375x667 viewport — Playwright errors with 'Element is outside of the viewport' on first case. Could not progress past the first parser case; all downstream tests (parser cases 2-5, search, category filter, edit, delete, settings, persistence) are blocked by this bug.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "VoiceCaptureSheet",
+        "issue": "voice-sheet-continue (Save Memory) button is outside the 375x667 viewport. The scrim fix (position:absolute top/left/right/bottom 0 + justifyContent:flex-end) on RN Web is not constraining the inner sheet height. The Modal root container on react-native-web renders at the full document/window height (not the viewport), so justify-content:flex-end pushes the sheet bottom below the visible 667px viewport. is_visible() returns true (element exists in DOM) but Playwright .click() fails with 'Element is outside of the viewport' even after scrollIntoView.",
+        "testID": "voice-sheet-continue",
+        "priority": "CRITICAL"
+      },
+      {
+        "component": "EditMemorySheet",
+        "issue": "Same structural pattern as VoiceCaptureSheet (scrim absolute + justifyContent flex-end + KeyboardAvoidingView). Could not retest end-to-end because voice sheet blocked the flow, but the styles are symmetric and edit-sheet-save will hit the same issue.",
+        "testID": "edit-sheet-save",
+        "priority": "CRITICAL"
+      }
+    ],
+    "integration_issues": [
+      {"flow": "Save memory E2E (Start Talking -> type -> Save Memory)", "issue": "Blocked at voice-sheet-continue click — outside viewport.", "affected_testIDs": ["voice-sheet-continue", "edit-sheet-save"]}
+    ],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "Modal + KeyboardAvoidingView wrapper", "issue": "On react-native-web, RN Modal mounts at document body level. Setting scrim to position:absolute with top/left/right/bottom:0 anchors it to its offsetParent (document), not the viewport. The sheet ends up below the fold. Need position:fixed (web) or use height:100% instead of absolute inset on the scrim, OR use the Modal's default flex:1 fill and let the OS modal layer handle viewport bounds."}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Replace position:'absolute' with position:'fixed' on scrim styles for both VoiceCaptureSheet and EditMemorySheet (web-only via Platform.select), OR remove the absolute positioning and use flex:1 + height:'100%' so the scrim fills the actual viewport on RN Web.",
+    "Alternative: cap the sheet maxHeight using window height from useWindowDimensions() (e.g. Dimensions.get('window').height * 0.9) instead of percentage maxHeight which on RN Web resolves against the body, not the viewport.",
+    "After fix, re-run iteration_3 playwright script to validate all 5 parser cases, search (including stopword), documents category filter, edit, delete, settings round-trip, and reload persistence."
+  ],
+  "critical_code_review_comments": [
+    "react-native-web Modal does not natively constrain children to the visible viewport. Using position:'absolute' inset:0 on a child View resolves against the offsetParent (often the entire app/body) — use position:'fixed' on web or pin height to window height via Dimensions/useWindowDimensions.",
+    "maxHeight:'90%' on the sheet has the same issue — % is relative to the parent, which on RN Web can be the full document height."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "0% (blocked at first interaction)"},
+  "seed_data_creation": "Cleared localStorage key wdip_records_v1 before run; no memories were ultimately saved due to blocker.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Reproduce: viewport 375x667, open https://memory-locator-2.preview.emergentagent.com, click [data-testid=start-talking-button], fill [data-testid=voice-sheet-transcript], try to click [data-testid=voice-sheet-continue] — Playwright reports outside viewport. Use Platform.OS==='web' to apply position:'fixed' on the scrim, or replace percent maxHeight with pixel-based maxHeight derived from useWindowDimensions().",
+  "rca_of_issue": "Root cause: on react-native-web, RN Modal portal mounts at document level. The scrim styled with position:'absolute', top/left/right/bottom:0 anchors to the offsetParent which is the body/app root, not the visible viewport. Combined with justifyContent:'flex-end' on the scrim and maxHeight:'90%' on the sheet (percentage relative to a possibly oversized parent), the bottom of the sheet (which holds voice-sheet-continue / edit-sheet-save) ends up below the visible 667px viewport. Mitigation: use position:'fixed' (web only) or compute pixel height from useWindowDimensions().height."
+}
