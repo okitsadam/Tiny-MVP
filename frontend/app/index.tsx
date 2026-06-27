@@ -25,6 +25,7 @@ import {
   getStaleMemories,
   isDismissedToday,
 } from "@/src/utils/checkin";
+import { getHotSpots } from "@/src/utils/hotspots";
 import {
   addOrRelocateMemory,
   archiveMemory,
@@ -86,6 +87,10 @@ export default function Home() {
     if (checkInDismissed || query.trim().length > 0) return [];
     return getStaleMemories(memories);
   }, [memories, checkInDismissed, query]);
+
+  // Hot spots — most-used locations. Suggested as 1-tap chips when creating
+  // a new memory. Recomputed any time the vault changes.
+  const hotSpots = useMemo(() => getHotSpots(memories), [memories]);
 
   const handleVoiceContinue = (transcript: string) => {
     const parsed = parseMemory(transcript);
@@ -278,6 +283,7 @@ export default function Home() {
         visible={editOpen}
         memory={editing}
         initialDraft={draft}
+        hotSpots={hotSpots}
         onClose={() => {
           setEditOpen(false);
           setEditing(null);

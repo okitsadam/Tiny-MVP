@@ -32,6 +32,10 @@ type Props = {
   memory?: Memory | null;
   initialDraft?: Draft | null;
   title?: string;
+  // "Hot spots" — the user's most-used full locations. Shown above the
+  // location input as 1-tap chips when creating a new memory. Hidden when
+  // editing because edits are corrections, not relocations.
+  hotSpots?: { label: string; value: string }[];
   onClose: () => void;
   onSave: (draft: Draft) => Promise<void>;
   onDelete?: () => Promise<void>;
@@ -44,6 +48,7 @@ export function EditMemorySheet({
   memory,
   initialDraft,
   title,
+  hotSpots,
   onClose,
   onSave,
   onDelete,
@@ -133,6 +138,29 @@ export function EditMemorySheet({
               </Field>
 
               <Field label="Where did you put it?">
+                {!memory && hotSpots && hotSpots.length > 0 ? (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.hotspotRow}
+                    style={styles.hotspotScroll}
+                    testID="hotspots-row"
+                  >
+                    {hotSpots.map((h) => (
+                      <Pressable
+                        key={h.value}
+                        onPress={() => setDraft((d) => ({ ...d, location: h.value }))}
+                        style={styles.hotspotChip}
+                        testID={`hotspot-${h.label.replace(/\s+/g, "-").toLowerCase()}`}
+                      >
+                        <Ionicons name="flash" size={12} color={colors.brandPrimary} />
+                        <Text style={styles.hotspotLabel} numberOfLines={1}>
+                          {h.label}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                ) : null}
                 <TextInput
                   value={draft.location}
                   onChangeText={(t) => setDraft((d) => ({ ...d, location: t }))}
@@ -323,6 +351,31 @@ const styles = StyleSheet.create({
   catPillLabelActive: {
     color: colors.onBrandPrimary,
     fontWeight: "600",
+  },
+  hotspotScroll: {
+    flexGrow: 0,
+    marginBottom: spacing.sm,
+  },
+  hotspotRow: {
+    gap: spacing.sm,
+    paddingRight: spacing.sm,
+  },
+  hotspotChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    height: 32,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.brandTertiary,
+    borderWidth: 1,
+    borderColor: colors.brandPrimary,
+  },
+  hotspotLabel: {
+    fontSize: typography.sm,
+    color: colors.onBrandTertiary,
+    fontWeight: "600",
+    maxWidth: 160,
   },
   footer: {
     flexDirection: "row",
