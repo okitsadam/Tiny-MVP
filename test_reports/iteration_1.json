@@ -1,0 +1,37 @@
+{
+  "summary": "Frontend-only mobile (375x667) testing of 'Where Did I Put That?' Expo web preview. Home screen, title, 9 chips + 1 chip-row container, empty state, search bar, sticky Start Talking button, gear icon all render. Voice sheet opens with correct hint 'Voice is unavailable here — type below instead.' and editable transcript. Couldn't complete parser/save/search/settings/persistence flows in this run because Playwright reported 'voice-sheet-continue' as outside the viewport on 375x667 — the bottom action row of VoiceCaptureSheet sits below the visible area on mobile web preview, and the modal doesn't expose a ScrollView so the continue/Save Memory button cannot be tapped without scrolling the page (page itself doesn't scroll because the FAB area is fixed).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "VoiceCaptureSheet", "issue": "On 375x667 mobile viewport the bottom action row containing voice-sheet-mic and voice-sheet-continue is rendered below the viewport bottom and is not reachable — sheet has no internal ScrollView and the outer modal doesn't allow page scroll. This blocks the entire create-memory flow on small screens.", "testID": "voice-sheet-continue", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Voice → Edit → Save memory", "issue": "Could not exercise end-to-end because voice-sheet-continue is unreachable on mobile viewport; parser correctness, save, list render, search, category filter, edit, delete, settings count, and AsyncStorage persistence on reload were therefore NOT verified.", "affected_testIDs": ["voice-sheet-continue","edit-sheet-save","memory-card-*","search-answer","category-chip-documents","settings-count","export-button","import-button"]}
+    ],
+    "design_issues": [
+      {"screen": "VoiceCaptureSheet", "issues": ["Sheet content height exceeds viewport on 375x667; needs ScrollView around body OR reduced transcript minHeight (currently 140) plus tighter vertical spacing so mic/Save Memory buttons stay visible above the keyboard/safe area."]}
+    ],
+    "react_native_issues": [
+      {"component": "Home index.tsx", "issue": "Console warns: 'shadow*' style props are deprecated (use boxShadow) and 'props.pointerEvents is deprecated' (use style.pointerEvents). Cosmetic but should be cleaned up."}
+    ]
+  },
+  "test_report_links": ["/app/test_reports/iteration_1.json"],
+  "action_items": [
+    "Wrap VoiceCaptureSheet body in a ScrollView (or reduce transcript minHeight to ~96 and tighten paddings) so voice-sheet-mic and voice-sheet-continue are visible on 375x667 — currently blocks the primary user flow.",
+    "After fix, re-run parser test cases (passport/keys/tax form/charger/tiny screws), save flow, search incl. stopwords, category filter, edit, delete, settings export, and reload persistence.",
+    "Replace deprecated shadow*/pointerEvents props per RN web warnings."
+  ],
+  "critical_code_review_comments": [
+    "Polling refresh() every 1500ms via setInterval in index.tsx is wasteful for a local-only app; prefer router focus listener or refresh on settings return.",
+    "category-chip-row ScrollView shares the 'category-chip-' testID prefix so query_selector_all('[data-testid^=\"category-chip-\"]') returns 10 instead of 9. Consider renaming the ScrollView testID to 'category-chips-scroll' to avoid prefix collision.",
+    "parser.ts: 'remember' / 'note that' lead-ins are reasonable, but 'into/onto/at/by' are in the preposition list before 'in/on' which could mis-split phrases like 'put X by the door' — acceptable for MVP.",
+    "memories.ts STOPWORDS missing 'in','on','at','where's' (apostrophe form) — tokenizer already strips non-alnum so 'where's' becomes 'wheres' which is covered."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "~30% — only static render + voice sheet open verified; create/save/search/filter/settings/persistence blocked by viewport bug"},
+  "seed_data_creation": "None — AsyncStorage create flow was blocked.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "After main agent makes VoiceCaptureSheet scrollable / shrinks transcript, re-test full flow on viewport 375x667. Selectors used: start-talking-button, voice-sheet-transcript, voice-sheet-continue, edit-sheet-object-input, edit-sheet-location-input, edit-sheet-save, edit-sheet-close, memory-card-<id>, memory-card-delete-<id>, search-input, search-answer, category-chip-documents, open-settings, settings-count, export-button, import-button, settings-back. The chip prefix collision (category-chip-row ScrollView matches category-chip-* prefix) should be handled in scripts by filtering testID containing exactly one '-' after prefix, or wait for testID rename. Status hint string confirmed: 'Voice is unavailable here — type below instead.'",
+  "rca_of_issue": "VoiceCaptureSheet renders: handle + header (~50px) + statusRow (24px+margin) + transcript (minHeight 140 + padding) + actions row (52px + spacing.lg margin) + bottom safe-area padding. Total content height ~330-360px on the inner sheet which exceeds the visible area when keyboard is implicit and the FAB area is also present. On RN web, Modal places sheet at bottom but content overflows downward without scrolling because there's no ScrollView around the body. Fix: wrap content between handle and actions in a ScrollView with keyboardShouldPersistTaps='handled', or reduce transcript minHeight and statusRow margin so the action row stays above the 667px viewport bottom."
+}
