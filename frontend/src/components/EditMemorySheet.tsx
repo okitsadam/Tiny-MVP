@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -48,6 +49,7 @@ export function EditMemorySheet({
   onDelete,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [saving, setSaving] = useState(false);
 
@@ -86,12 +88,17 @@ export function EditMemorySheet({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.scrim}>
+      <View style={[styles.scrim, webFixed]}>
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
           style={styles.kav}
         >
-          <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+          <View
+            style={[
+              styles.sheet,
+              { paddingBottom: insets.bottom + spacing.lg, maxHeight: winH * 0.9 },
+            ]}
+          >
             <View style={styles.handle} />
 
             <View style={styles.header}>
@@ -230,7 +237,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
-    maxHeight: "90%",
     paddingTop: spacing.sm,
   },
   handle: {
@@ -356,3 +362,8 @@ const styles = StyleSheet.create({
 });
 
 export type { Draft as MemoryDraft };
+
+// RN-Web Modal mounts inline; absolute position anchors to document body. Use
+// 'fixed' on web so the scrim is constrained to the visible viewport.
+const webFixed =
+  Platform.OS === "web" ? ({ position: "fixed" } as unknown as object) : null;

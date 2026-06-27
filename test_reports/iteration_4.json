@@ -1,0 +1,38 @@
+{
+  "summary": "Iteration 4 retest at 375x667 viewport. The scrim fix (position:'fixed' on web via webFixed const + sheet maxHeight = useWindowDimensions().height * 0.9) WORKS. The voice-sheet-continue and edit-sheet-save buttons are now inside the visible 667px viewport (continue rect: top=599, bottom=651). Previous testing agent saw the button at top=1266 because the script measured during the RN Modal slide-in animation (matrix translateY started at 591px and animated to 0 over ~300ms). After waiting ~400ms for the slide animation to settle, every flow works end-to-end.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_results": {
+    "parser_cases": {
+      "passport_sentence": "PASS - object='Passport', location='in the top drawer under the blue folder'",
+      "keys_sentence": "PASS - object='Keys', location='on the kitchen counter'",
+      "tax_form_sentence": "PASS - object='Tax Form', location='in the black folder'",
+      "charger_sentence": "PASS - object='Charger', location='in the desk drawer'",
+      "tiny_screws_sentence": "PASS - object='Tiny Screws', location='in the garage bin'"
+    },
+    "search_passport": "PASS - search-answer shows 'Best match Passport is in the top drawer under the blue folder'",
+    "search_stopword_query": "PASS - 'where is my passport' resolves to Passport memory (stopwords removed correctly)",
+    "category_filter_documents": "PASS - only Tax Form and Passport shown when documents chip selected",
+    "edit_memory": "PASS - location updated and reflected in card",
+    "delete_memory": "PASS - card removed (settings count went from 5 saved to 4 after delete)",
+    "settings_screen": "PASS - settings-count='4', export-button visible, import-button visible, settings-back returns to home",
+    "persistence_reload": "PASS - memories persist in AsyncStorage (wdip_records_v1) after page reload"
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "RN Modal animationType='slide' on react-native-web takes ~300ms to settle (transform: translateY animates from window-height to 0). Tests must wait for that animation before measuring/clicking buttons in the sheet. Consider setting animationType='none' on web OR documenting the 300-400ms post-open wait for any future automation."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a", "frontend": "100% (all 14 acceptance criteria passing)"},
+  "seed_data_creation": "Cleared localStorage key wdip_records_v1 at start; ran 5 saves, 1 edit, 1 delete; verified 4 memories persist after reload.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Iteration 4 fix verified. Key insight for future runs: after opening VoiceCaptureSheet/EditMemorySheet, add page.wait_for_timeout(400) before measuring or clicking buttons inside, because RN Modal slide animation on react-native-web takes ~300ms. The previous iteration_3 'outside viewport' failure was a timing issue, not a layout bug — the scrim position:fixed + sheet maxHeight=winH*0.9 correctly constrains the sheet to the viewport.",
+  "rca_of_issue": "The iteration 3 'outside viewport' failure RCA: react-native Modal with animationType='slide' renders the sheet with an initial CSS transform: translateY(window.innerHeight) and animates it to translateY(0) over ~250-300ms. Playwright's click was attempted immediately after fill, while transform was still ~translateY(591px), placing the button at y=1266 (off-screen). The iteration 4 fix (position:'fixed' on scrim + pixel maxHeight via useWindowDimensions) is correct and necessary, but the test also needs to wait for the slide animation. With both fixes (CSS + test wait), all flows work."
+}

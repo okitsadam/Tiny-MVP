@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,6 +27,7 @@ type Props = {
 // Combined voice-capture + transcript-edit modal. Opens when user taps the mic.
 export function VoiceCaptureSheet({ visible, onClose, onContinue }: Props) {
   const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
   const speech = useSpeech();
   const [text, setText] = useState("");
   const [autoStarted, setAutoStarted] = useState(false);
@@ -64,12 +66,17 @@ export function VoiceCaptureSheet({ visible, onClose, onContinue }: Props) {
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleClose}>
-      <View style={styles.scrim}>
+      <View style={[styles.scrim, webFixed]}>
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
-          style={{ width: "100%", maxHeight: "90%" }}
+          style={{ width: "100%" }}
         >
-          <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+          <View
+            style={[
+              styles.sheet,
+              { paddingBottom: insets.bottom + spacing.lg, maxHeight: winH * 0.9 },
+            ]}
+          >
             <View style={styles.handle} />
 
             <View style={styles.header}>
@@ -173,7 +180,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.lg,
     paddingTop: spacing.sm,
     paddingHorizontal: spacing.lg,
-    maxHeight: "90%",
   },
   handle: {
     width: 40,
@@ -290,3 +296,8 @@ const styles = StyleSheet.create({
     fontSize: typography.lg,
   },
 });
+
+// RN-Web Modal mounts inline; absolute position anchors to the (possibly
+// over-tall) document body. Force-anchor to the visible viewport on web.
+const webFixed =
+  Platform.OS === "web" ? ({ position: "fixed" } as unknown as object) : null;
